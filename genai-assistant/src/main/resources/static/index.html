@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Ragnor Corp — Spring AI 2.1 Copilot</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: system-ui, -apple-system, sans-serif; max-width: 780px; margin: 2rem auto; padding: 0 1rem; color: #111827; background: #f9fafb; }
+        h2 { margin-bottom: 0.25rem; }
+        .subtitle { color: #6b7280; font-size: 0.9rem; margin-bottom: 1.25rem; }
+        .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+        .tab { padding: 0.5rem 1rem; border: 1px solid #d1d5db; background: #fff; border-radius: 6px; cursor: pointer; font-weight: 500; }
+        .tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+        .panel { display: none; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; }
+        .panel.active { display: block; }
+        .log { border: 1px solid #e5e7eb; border-radius: 6px; padding: 0.75rem; height: 320px; overflow-y: auto; background: #f9fafb; margin-bottom: 0.75rem; }
+        .msg { margin: 0.5rem 0; white-space: pre-wrap; line-height: 1.45; }
+        .user { font-weight: 600; color: #1d4ed8; }
+        .ai { color: #111827; }
+        .sources { font-size: 0.8rem; color: #059669; margin-top: 0.25rem; }
+        form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        input, select { padding: 0.55rem 0.7rem; border: 1px solid #d1d5db; border-radius: 6px; }
+        input { flex: 1; min-width: 220px; }
+        button[type="submit"] { padding: 0.55rem 1.1rem; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; }
+        .hint { font-size: 0.8rem; color: #6b7280; margin-top: 0.5rem; }
+    </style>
+</head>
+<body>
+<h2>Ragnor Corp — Enterprise GenAI Copilot</h2>
+<div class="subtitle">Java 21 • Spring Boot 4.2 • Spring AI 2.1 • Ollama • MySQL Session API • Actuator</div>
+
+<div class="tabs">
+    <button class="tab active" data-tab="chat">1. Chat (MySQL Memory)</button>
+    <button class="tab" data-tab="rag">2. Policy Q&A (RAG)</button>
+    <button class="tab" data-tab="agent">3. Company Agent (Tools)</button>
+</div>
+
+<!-- Tab 1: Streaming Chat with MySQL Session API -->
+<div id="chat" class="panel active">
+    <div style="margin-bottom:0.5rem;">
+        <label for="sessionId" style="font-size:0.85rem;">Session ID: </label>
+        <input id="sessionId" value="ajay-session-1" style="flex:0; width:180px;" />
+    </div>
+    <div id="chatLog" class="log"></div>
+    <form id="chatForm">
+        <input id="chatInput" placeholder="e.g., My name is Ajay and I know Java and MySQL." required />
+        <button type="submit">Send</button>
+    </form>
+    <div class="hint">Tip: Refresh the page or restart Spring Boot using the same Session ID to verify MySQL persistence.</div>
+</div>
+
+<!-- Tab 2: RAG with Department Metadata Filter -->
+<div id="rag" class="panel">
+    <div id="ragLog" class="log"></div>
+    <form id="ragForm">
+        <select id="department">
+            <option value="ALL">All Departments</option>
+            <option value="HR">HR</option>
+            <option value="Engineering">Engineering</option>
+            <option value="Finance">Finance</option>
+        </select>
+        <input id="ragInput" placeholder="e.g., When are production deployments allowed?" required />
+        <button type="submit">Ask Policy</button>
+    </form>
+    <div class="hint">Try asking about production deployments with department set to "Engineering" vs "HR".</div>
+</div>
+
+<!-- Tab 3: Tool Calling Agent -->
+<div id="agent" class="panel">
+    <div id="agentLog" class="log"></div>
+    <form id="agentForm">
+        <input id="agentInput" placeholder="e.g., How many leave days does EMP101 have left?" required />
+        <button type="submit">Run Agent</button>
+    </form>
+    <div class="hint">Tools wired: Current Date/Day, Employee Leave Balance (EMP101/EMP102), Deploy Window Check.</div>
+</div>
+
+<script>
+    // Tab switching
+    document.querySelectorAll(".tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll(".tab, .panel").forEach(el => el.classList.remove("active"));
+            btn.classList.add("active");
+            document.getElementById(btn.dataset.tab).classList.add("active");
+        });
+    });
+
+    function addMsg(logEl, cls, text, sources = null) {
+        const div = document.createElement("div");
+        div.className = "msg " + cls;
+        div.textContent = text;
+        if (sources && sources.length) {
+            const s = document.createElement("div");
+            s.className = "sources";
+            s.textContent = "Sources: " + sources.join(", ");
+            div.appendChild(s);
+        }
+        logEl.appendChild(div);
+        logEl.scrollTop = logEl.scrollHeight;
+        return div;
+    }
+
+    // Chat (Streaming + MySQL Session API)
+    const chatLog = document.getElementById("chatLog");
+    document.getElementById("chatForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const input = document.getElementById("chatInput");
+        const message = input.value.trim();
+        const sessionId = document.getElementById("sessionId").value.trim() || "default-user";
+        if (!message) return;
+        input.value = "";
+        addMsg(chatLog, "user", "You: " + message);
+        const aiDiv = addMsg(chatLog, "ai", "AI: ");
+
+        const url = `/api/ai/chat/stream?message=${encodeURIComponent(message)}&sessionId=${encodeURIComponent(sessionId)}`;
+        const source = new EventSource(url);
+        source.onmessage = evt => {
+            aiDiv.textContent += evt.data;
+            chatLog.scrollTop = chatLog.scrollHeight;
+        };
+        source.onerror = () => source.close();
+    });
+
+    // RAG (Filtered / Unfiltered)
+    const ragLog = document.getElementById("ragLog");
+    document.getElementById("ragForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const input = document.getElementById("ragInput");
+        const dept = document.getElementById("department").value;
+        const question = input.value.trim();
+        if (!question) return;
+        input.value = "";
+        addMsg(ragLog, "user", `[${dept}] You: ${question}`);
+
+        const url = dept === "ALL"
+            ? `/api/rag/ask?question=${encodeURIComponent(question)}`
+            : `/api/rag/ask-filtered?question=${encodeURIComponent(question)}&department=${encodeURIComponent(dept)}`;
+
+        const res = await fetch(url);
+        const data = await res.json();
+        addMsg(ragLog, "ai", "AI: " + data.answer, data.sources);
+    });
+
+    // Agent (Tool Calling)
+    const agentLog = document.getElementById("agentLog");
+    document.getElementById("agentForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const input = document.getElementById("agentInput");
+        const question = input.value.trim();
+        if (!question) return;
+        input.value = "";
+        addMsg(agentLog, "user", "You: " + question);
+        const res = await fetch(`/api/agent/ask?question=${encodeURIComponent(question)}`);
+        const text = await res.text();
+        addMsg(agentLog, "ai", "Agent: " + text);
+    });
+</script>
+</body>
+</html>

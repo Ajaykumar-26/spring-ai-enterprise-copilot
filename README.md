@@ -27,6 +27,22 @@ Ollama Local LLM (llama3.2 / mxbai-embed-large)
 
 ---
 
+## Screenshots
+
+### Chat with MySQL Memory
+
+![Chat interface showing a conversation backed by MySQL session memory](docs/screenshots/chat-mysql-memory.png)
+
+### Policy Q&A with RAG
+
+![Policy Q&A interface showing department-filtered answers and source citations](docs/screenshots/policy-qa-rag.png)
+
+### Company Agent with Tools
+
+![Company agent interface showing tool calls for employee leave balance and deployment checks](docs/screenshots/company-agent-tools.png)
+
+---
+
 ## Key Features
 
 - **Streaming Chat + Persistent Memory:** Server-Sent Events (SSE) streaming powered by `ChatClient.stream()`, with multi-turn conversations stored in **MySQL** using the **Spring AI 2.1 Session API** (`spring-ai-starter-model-session-jdbc`).

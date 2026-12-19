@@ -51,6 +51,22 @@ Ollama Local LLM (llama3.2 / mxbai-embed-large)
 
 ---
 
+## Visual Proof
+
+### Persistent Chat Memory
+
+![Persistent chat memory demonstration](screenshots/chat-session-memory.png)
+
+### Department-Scoped RAG
+
+![Policy RAG demonstration with Engineering and HR department scopes](screenshots/policy-rag.png)
+
+### Tool-Calling Company Agent
+
+![Company agent tool-calling demonstration](screenshots/company-agent-tools.png)
+
+---
+
 ## API Endpoints
 
 | Method | Endpoint | Description |
